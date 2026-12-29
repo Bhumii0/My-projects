@@ -1,0 +1,1143 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrewBuddy | Cafe Finder</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
+
+:root {
+    --pink:#ec78a3;
+    --dark:#d94d83;
+    --light:#fff0f5;
+    --cream:#fffaf8;
+    --text:#49343e;
+    --muted:#927e87;
+}
+
+* {
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body {
+    font-family:'DM Sans',sans-serif;
+    background:var(--cream);
+    color:var(--text);
+}
+
+button,input,select {
+    font:inherit;
+}
+
+button {
+    cursor:pointer;
+}
+
+nav {
+    background:white;
+    padding:18px 6%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 3px 15px #e5b4c522;
+    position:sticky;
+    top:0;
+    z-index:1000;
+}
+
+.logo {
+    font-family:'Playfair Display',serif;
+    font-size:27px;
+    font-weight:bold;
+    color:var(--dark);
+}
+
+nav a {
+    text-decoration:none;
+    color:var(--text);
+    margin-left:20px;
+    font-size:13px;
+}
+
+.hero {
+    text-align:center;
+    padding:65px 15px;
+    background:linear-gradient(135deg,#ffe1ec,#fff4f8,#ffd7e6);
+}
+
+.hero small {
+    background:white;
+    color:var(--dark);
+    padding:9px 18px;
+    border-radius:30px;
+    font-weight:bold;
+}
+
+.hero h1 {
+    font-family:'Playfair Display',serif;
+    font-size:clamp(38px,6vw,60px);
+    margin:25px 0 12px;
+}
+
+.hero h1 span {
+    color:var(--dark);
+}
+
+.hero p {
+    color:var(--muted);
+    margin-bottom:28px;
+}
+
+.search {
+    max-width:760px;
+    margin:auto;
+    background:white;
+    padding:9px;
+    border-radius:16px;
+    display:flex;
+    gap:8px;
+    box-shadow:0 10px 30px #d94d8320;
+}
+
+.search input {
+    flex:1;
+    min-width:0;
+    border:none;
+    outline:none;
+    padding:13px;
+}
+
+.search select {
+    border:1px solid #f5dce6;
+    border-radius:9px;
+    padding:10px;
+    background:white;
+    color:var(--text);
+}
+
+.primary {
+    background:var(--pink);
+    color:white;
+    border:none;
+    border-radius:11px;
+    padding:13px 22px;
+    font-weight:bold;
+}
+
+.primary:hover {
+    background:var(--dark);
+}
+
+.locate {
+    background:white;
+    border:1px solid #f1b5cb;
+    color:var(--dark);
+    padding:11px 18px;
+    border-radius:30px;
+    margin-top:15px;
+}
+
+.container {
+    max-width:1350px;
+    padding:0 22px;
+    margin:42px auto;
+}
+
+.heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:22px;
+}
+
+.heading h2 {
+    font-family:'Playfair Display',serif;
+    font-size:29px;
+}
+
+#count {
+    font-size:12px;
+    color:var(--muted);
+    margin-top:6px;
+}
+
+.filters {
+    display:flex;
+    flex-wrap:wrap;
+    gap:9px;
+    margin-bottom:20px;
+}
+
+.filter {
+    border:1px solid #f0d5df;
+    background:white;
+    padding:10px 16px;
+    border-radius:30px;
+    color:var(--text);
+    font-size:12px;
+}
+
+.filter.active {
+    background:var(--pink);
+    color:white;
+    border-color:var(--pink);
+}
+
+.status {
+    background:white;
+    padding:15px;
+    border-radius:12px;
+    border:1px solid #f5dfe7;
+    font-size:13px;
+    color:var(--muted);
+    margin-bottom:20px;
+}
+
+.layout {
+    display:grid;
+    grid-template-columns:1fr 1.1fr;
+    gap:20px;
+}
+
+.cafes {
+    display:flex;
+    flex-direction:column;
+    gap:13px;
+    max-height:620px;
+    overflow:auto;
+    padding:2px 5px 2px 0;
+}
+
+.card {
+    display:flex;
+    gap:14px;
+    padding:17px;
+    background:white;
+    border:1px solid #f3dfe7;
+    border-radius:16px;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.card:hover {
+    transform:translateY(-3px);
+    box-shadow:0 8px 25px #d94d8320;
+}
+
+.cafe-icon {
+    background:linear-gradient(135deg,#ffe2ed,#f7b6ce);
+    min-width:75px;
+    height:85px;
+    border-radius:13px;
+    display:grid;
+    place-items:center;
+    font-size:34px;
+}
+
+.details {
+    flex:1;
+    min-width:0;
+}
+
+.details h3 {
+    font-size:16px;
+    margin-bottom:7px;
+}
+
+.details p {
+    font-size:11px;
+    color:var(--muted);
+    margin-bottom:9px;
+}
+
+.tags {
+    display:flex;
+    flex-wrap:wrap;
+    gap:5px;
+}
+
+.tag {
+    background:var(--light);
+    color:var(--dark);
+    padding:5px 8px;
+    border-radius:20px;
+    font-size:10px;
+}
+
+.bottom {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:10px;
+}
+
+.distance {
+    font-size:11px;
+    color:var(--muted);
+}
+
+.fav {
+    background:none;
+    border:none;
+    font-size:23px;
+    color:#d9a5b8;
+}
+
+.fav.saved {
+    color:#e74c83;
+}
+
+.map-section {
+    position:sticky;
+    top:95px;
+}
+
+.map-heading {
+    background:white;
+    padding:15px;
+    border:1px solid #f3dfe7;
+    border-bottom:0;
+    border-radius:14px 14px 0 0;
+    font-weight:bold;
+}
+
+#map {
+    height:620px;
+    border-radius:0 0 14px 14px;
+    border:1px solid #f3dfe7;
+    z-index:1;
+}
+
+.empty {
+    background:white;
+    padding:35px 15px;
+    border-radius:15px;
+    text-align:center;
+    color:var(--muted);
+    line-height:2;
+}
+
+.empty div {
+    font-size:40px;
+}
+
+footer {
+    background:#49343e;
+    color:white;
+    text-align:center;
+    padding:35px;
+    margin-top:60px;
+}
+
+footer h2 {
+    font-family:'Playfair Display',serif;
+    color:#ffa9c8;
+    margin-bottom:10px;
+}
+
+footer p {
+    color:#dfc8d0;
+    font-size:12px;
+    line-height:2;
+}
+
+.marker {
+    font-size:25px;
+    background:white;
+    border:2px solid var(--pink);
+    border-radius:50%;
+    width:40px;
+    height:40px;
+    display:grid;
+    place-items:center;
+}
+
+@media(max-width:850px) {
+    .layout {
+        grid-template-columns:1fr;
+    }
+
+    .map-section {
+        position:static;
+        grid-row:1;
+    }
+
+    #map {
+        height:380px;
+    }
+
+    .cafes {
+        max-height:none;
+    }
+}
+
+@media(max-width:550px) {
+    nav {
+        padding:16px;
+    }
+
+    nav a {
+        margin-left:8px;
+        font-size:11px;
+    }
+
+    .search {
+        flex-wrap:wrap;
+    }
+
+    .search input {
+        flex-basis:100%;
+    }
+
+    .search select {
+        flex:1;
+    }
+
+    .search button {
+        flex:1;
+    }
+
+    .container {
+        padding:0 12px;
+    }
+
+    #map {
+        height:320px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+    <div class="logo">☕ BrewBuddy</div>
+    <div>
+        <a href="#explore">Explore</a>
+        <a href="#map">Map</a>
+        <a href="#favorites">♡ Saved</a>
+    </div>
+</nav>
+
+<section class="hero">
+
+    <small>🌸 YOUR LITTLE CAFE GUIDE</small>
+
+    <h1>Find your perfect<br>
+    <span>coffee corner.</span></h1>
+
+    <p>Discover cozy cafés and hidden gems around the world.</p>
+
+    <div class="search">
+
+        <input
+        id="city"
+        type="text"
+        placeholder="Enter city: Bhopal, Paris, London...">
+
+        <select id="radius">
+            <option value="2000">2 km</option>
+            <option value="5000" selected>5 km</option>
+            <option value="10000">10 km</option>
+            <option value="20000">20 km</option>
+        </select>
+
+        <button class="primary" id="search">
+            Find Cafés ✨
+        </button>
+
+    </div>
+
+    <button class="locate" id="locate">
+        📍 Use My Location
+    </button>
+
+</section>
+
+<main class="container" id="explore">
+
+    <div class="heading">
+        <div>
+            <h2>Explore Cafés 🌷</h2>
+            <div id="count">Ready to discover something lovely?</div>
+        </div>
+    </div>
+
+    <div class="filters">
+
+        <button class="filter active" data-filter="all">
+            All Cafés
+        </button>
+
+        <button class="filter" data-filter="wifi">
+            📶 Wi-Fi
+        </button>
+
+        <button class="filter" data-filter="outdoor">
+            🌿 Outdoor
+        </button>
+
+        <button class="filter" data-filter="wheelchair">
+            ♿ Accessible
+        </button>
+
+        <button class="filter" data-filter="favorites" id="favorites">
+            ♥ Favourites
+        </button>
+
+    </div>
+
+    <div class="status" id="status">
+        ☕ Welcome to BrewBuddy! Search a city to find real cafés.
+    </div>
+
+    <div class="layout">
+
+        <section class="cafes" id="cafes">
+
+            <div class="empty">
+                <div>☕</div>
+                <h3>Your next coffee date awaits!</h3>
+                Search a city to get started.
+            </div>
+
+        </section>
+
+        <section class="map-section">
+
+            <div class="map-heading">
+                📍 Explore on Map
+            </div>
+
+            <div id="map"></div>
+
+        </section>
+
+    </div>
+
+</main>
+
+<footer>
+    <h2>☕ BrewBuddy</h2>
+    <p>Find your vibe. Find your café.</p>
+    <p>Map data © OpenStreetMap contributors.</p>
+    <p>Made with ♡ and coffee.</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// =====================================
+// 1. MAP INITIALIZATION
+// =====================================
+
+const map = L.map('map').setView([20,0],2);
+
+L.tileLayer(
+    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        maxZoom:19,
+        attribution:'&copy; OpenStreetMap contributors'
+    }
+).addTo(map);
+
+let cafes = [];
+let markers = [];
+let activeFilter = 'all';
+let currentLocation = null;
+let searchToken = 0;
+
+const city = document.getElementById('city');
+const searchButton = document.getElementById('search');
+const locateButton = document.getElementById('locate');
+const cafeContainer = document.getElementById('cafes');
+const status = document.getElementById('status');
+const count = document.getElementById('count');
+
+// =====================================
+// 2. HELPER FUNCTIONS
+// =====================================
+
+function showStatus(message) {
+    status.textContent = message;
+}
+
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({
+        '&':'&amp;',
+        '<':'&lt;',
+        '>':'&gt;',
+        '"':'&quot;',
+        "'":'&#39;'
+    })[c]);
+}
+
+function tags(cafe) {
+    return cafe.tags || {};
+}
+
+function cafeName(cafe) {
+    return tags(cafe).name || 'Unnamed Café';
+}
+
+function distance(lat1,lon1,lat2,lon2) {
+
+    const R = 6371;
+
+    const dLat = (lat2-lat1)*Math.PI/180;
+    const dLon = (lon2-lon1)*Math.PI/180;
+
+    const a =
+        Math.sin(dLat/2)**2 +
+        Math.cos(lat1*Math.PI/180) *
+        Math.cos(lat2*Math.PI/180) *
+        Math.sin(dLon/2)**2;
+
+    return R*2*Math.atan2(
+        Math.sqrt(a),
+        Math.sqrt(1-a)
+    );
+}
+
+function yes(value) {
+    return ['yes','designated','permissive','limited']
+        .includes(String(value || '').toLowerCase());
+}
+
+function address(cafe) {
+
+    const t = tags(cafe);
+
+    const result = [
+        t['addr:street'],
+        t['addr:suburb'],
+        t['addr:city']
+    ].filter(Boolean);
+
+    return result.length ? result.join(', ') :
+        'Address not listed';
+}
+
+// =====================================
+// 3. CITY SEARCH
+// =====================================
+
+async function findCity(name) {
+
+    const url =
+        'https://nominatim.openstreetmap.org/search?format=jsonv2&q=' +
+        encodeURIComponent(name) +
+        '&limit=1';
+
+    const response = await fetch(url);
+
+    if(!response.ok) {
+        throw new Error('City search service unavailable.');
+    }
+
+    const data = await response.json();
+
+    if(!data.length) {
+        throw new Error('City not found. Try another city.');
+    }
+
+    return {
+        lat:Number(data[0].lat),
+        lon:Number(data[0].lon),
+        name:data[0].display_name
+    };
+}
+
+// =====================================
+// 4. REAL CAFE SEARCH
+// =====================================
+
+async function getCafes(lat,lon,locationName,token) {
+
+    const radius = Number(
+        document.getElementById('radius').value
+    );
+
+    showStatus('☕ Finding real cafés near ' + locationName + '...');
+
+    cafeContainer.innerHTML =
+        '<div class="empty"><div>🌸</div>Finding cafés...</div>';
+
+    const query = `
+    [out:json][timeout:30];
+    (
+      node["amenity"="cafe"](around:${radius},${lat},${lon});
+      way["amenity"="cafe"](around:${radius},${lat},${lon});
+      relation["amenity"="cafe"](around:${radius},${lat},${lon});
+    );
+    out center 100;
+    `;
+
+    const servers = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter'
+    ];
+
+    let result = null;
+
+    for(const server of servers) {
+
+        try {
+
+            const response = await fetch(server,{
+                method:'POST',
+                headers:{
+                    'Content-Type':'application/x-www-form-urlencoded'
+                },
+                body:'data='+encodeURIComponent(query)
+            });
+
+            if(!response.ok) {
+                throw new Error('Server unavailable');
+            }
+
+            result = await response.json();
+            break;
+
+        } catch(error) {
+            console.warn('Trying another map server:',error.message);
+        }
+
+    }
+
+    if(token !== searchToken) return;
+
+    if(!result) {
+        throw new Error(
+            'Café data servers are busy. Please try again in a minute.'
+        );
+    }
+
+    cafes = result.elements.map(item => {
+
+        const cafeLat = item.lat ?? item.center?.lat;
+        const cafeLon = item.lon ?? item.center?.lon;
+
+        if(cafeLat == null || cafeLon == null) return null;
+
+        return {
+            id:item.type+'-'+item.id,
+            lat:cafeLat,
+            lon:cafeLon,
+            tags:item.tags || {},
+            distance:distance(lat,lon,cafeLat,cafeLon)
+        };
+
+    }).filter(Boolean);
+
+    currentLocation = {lat,lon};
+
+    if(token !== searchToken) return;
+
+    renderCafes();
+
+    if(cafes.length) {
+        showStatus(
+            '🌸 Found '+cafes.length+
+            ' real mapped cafés near '+locationName+'.'
+        );
+    } else {
+        showStatus(
+            'No mapped cafés found. Try increasing the search radius.'
+        );
+    }
+
+}
+
+// =====================================
+// 5. SEARCH ACTION
+// =====================================
+
+async function searchCity() {
+
+    const name = city.value.trim();
+
+    if(!name) {
+        showStatus('⚠️ Please enter a city name first.');
+        city.focus();
+        return;
+    }
+
+    const token = ++searchToken;
+
+    searchButton.disabled = true;
+    searchButton.textContent = 'Searching...';
+
+    try {
+
+        const place = await findCity(name);
+
+        if(token !== searchToken) return;
+
+        await getCafes(
+            place.lat,
+            place.lon,
+            name,
+            token
+        );
+
+    } catch(error) {
+
+        if(token === searchToken) {
+            showStatus('⚠️ '+error.message);
+
+            cafeContainer.innerHTML =
+                '<div class="empty"><div>🌷</div>'+
+                'Could not load cafés. Please try again.</div>';
+        }
+
+    } finally {
+
+        if(token === searchToken) {
+            searchButton.disabled = false;
+            searchButton.textContent = 'Find Cafés ✨';
+        }
+
+    }
+
+}
+
+searchButton.addEventListener('click',searchCity);
+
+city.addEventListener('keydown',event=>{
+    if(event.key==='Enter') searchCity();
+});
+
+// =====================================
+// 6. CURRENT LOCATION
+// =====================================
+
+locateButton.addEventListener('click',()=>{
+
+    if(!navigator.geolocation) {
+        showStatus('Location is not supported by this browser.');
+        return;
+    }
+
+    const token = ++searchToken;
+
+    locateButton.disabled = true;
+    locateButton.textContent = '📍 Finding location...';
+
+    navigator.geolocation.getCurrentPosition(
+
+        async position=>{
+
+            try {
+
+                await getCafes(
+                    position.coords.latitude,
+                    position.coords.longitude,
+                    'your location',
+                    token
+                );
+
+            } catch(error) {
+
+                if(token===searchToken) {
+                    showStatus('⚠️ '+error.message);
+                }
+
+            } finally {
+
+                if(token===searchToken) {
+                    locateButton.disabled = false;
+                    locateButton.textContent = '📍 Use My Location';
+                }
+
+            }
+
+        },
+
+        error=>{
+
+            if(token===searchToken) {
+                showStatus(
+                    'Location permission unavailable. Search for a city instead.'
+                );
+
+                locateButton.disabled = false;
+                locateButton.textContent = '📍 Use My Location';
+            }
+
+        },
+
+        {timeout:15000}
+
+    );
+
+});
+
+// =====================================
+// 7. FAVORITES
+// =====================================
+
+function favorites() {
+
+    try {
+        return JSON.parse(
+            localStorage.getItem('brewBuddySaved') || '[]'
+        );
+    } catch {
+        return [];
+    }
+
+}
+
+function toggleFavorite(id) {
+
+    let saved = favorites();
+
+    if(saved.includes(id)) {
+        saved = saved.filter(x=>x!==id);
+    } else {
+        saved.push(id);
+    }
+
+    localStorage.setItem(
+        'brewBuddySaved',
+        JSON.stringify(saved)
+    );
+
+    renderCafes();
+
+}
+
+// =====================================
+// 8. FILTERS
+// =====================================
+
+document.querySelectorAll('[data-filter]').forEach(button=>{
+
+    button.addEventListener('click',()=>{
+
+        activeFilter = button.dataset.filter;
+
+        document.querySelectorAll('[data-filter]').forEach(btn=>{
+            btn.classList.toggle(
+                'active',
+                btn.dataset.filter===activeFilter
+            );
+        });
+
+        renderCafes();
+
+    });
+
+});
+
+function filteredCafes() {
+
+    const saved = favorites();
+
+    return cafes.filter(cafe=>{
+
+        const t = tags(cafe);
+
+        if(activeFilter==='wifi') {
+            return ['yes','wlan','free'].includes(
+                String(t.internet_access || '').toLowerCase()
+            );
+        }
+
+        if(activeFilter==='outdoor') {
+            return yes(t.outdoor_seating);
+        }
+
+        if(activeFilter==='wheelchair') {
+            return yes(t.wheelchair);
+        }
+
+        if(activeFilter==='favorites') {
+            return saved.includes(cafe.id);
+        }
+
+        return true;
+
+    });
+
+}
+
+// =====================================
+// 9. RENDER CAFES + MAP
+// =====================================
+
+function renderCafes() {
+
+    const list = filteredCafes();
+    const saved = favorites();
+
+    count.textContent = list.length+' cafés displayed';
+
+    cafeContainer.innerHTML = '';
+
+    markers.forEach(marker=>map.removeLayer(marker));
+    markers=[];
+
+    if(!list.length) {
+
+        cafeContainer.innerHTML=`
+            <div class="empty">
+                <div>🌷</div>
+                <h3>No cafés found!</h3>
+                Try a different filter.
+            </div>
+        `;
+
+        return;
+    }
+
+    list.sort((a,b)=>a.distance-b.distance);
+
+    list.forEach(cafe=>{
+
+        const t=tags(cafe);
+
+        let feature=[];
+
+        if(['yes','wlan','free'].includes(
+            String(t.internet_access || '').toLowerCase()
+        )) feature.push('📶 Wi-Fi');
+
+        if(yes(t.outdoor_seating)) feature.push('🌿 Outdoor');
+
+        if(yes(t.wheelchair)) feature.push('♿ Accessible');
+
+        if(t.cuisine) feature.push('🍰 '+t.cuisine.split(';')[0]);
+
+        if(t.opening_hours) feature.push('🕒 Hours listed');
+
+        const card=document.createElement('div');
+
+        card.className='card';
+
+        card.innerHTML=`
+            <div class="cafe-icon">☕</div>
+
+            <div class="details">
+
+                <h3>${escapeHTML(cafeName(cafe))}</h3>
+
+                <p>📍 ${escapeHTML(address(cafe))}</p>
+
+                <div class="tags">
+                    ${feature.slice(0,4).map(f=>
+                        `<span class="tag">${escapeHTML(f)}</span>`
+                    ).join('')}
+
+                    ${feature.length===0?
+                        '<span class="tag">Cafe</span>':''}
+                </div>
+
+                <div class="bottom">
+
+                    <span class="distance">
+                        ${cafe.distance.toFixed(1)} km away
+                    </span>
+
+                    <button class="fav ${saved.includes(cafe.id)?'saved':''}">
+                        ${saved.includes(cafe.id)?'♥':'♡'}
+                    </button>
+
+                </div>
+            </div>
+        `;
+
+        card.querySelector('.fav').addEventListener('click',event=>{
+            event.stopPropagation();
+            toggleFavorite(cafe.id);
+        });
+
+        card.addEventListener('click',()=>{
+
+            map.setView([cafe.lat,cafe.lon],17);
+
+            const marker=markers.find(m=>m.cafeId===cafe.id);
+
+            if(marker) marker.openPopup();
+
+        });
+
+        cafeContainer.appendChild(card);
+
+        const icon=L.divIcon({
+            className:'',
+            html:'<div class="marker">☕</div>',
+            iconSize:[40,40],
+            iconAnchor:[20,20]
+        });
+
+        const marker=L.marker(
+            [cafe.lat,cafe.lon],
+            {icon}
+        ).addTo(map);
+
+        marker.cafeId=cafe.id;
+
+        marker.bindPopup(`
+            <h3 style="color:#d94d83">
+                ${escapeHTML(cafeName(cafe))}
+            </h3>
+
+            <p>${escapeHTML(address(cafe))}</p>
+
+            <p>${cafe.distance.toFixed(1)} km away</p>
+
+            <a target="_blank" rel="noopener"
+            href="https://www.google.com/maps/dir/?api=1&destination=${cafe.lat},${cafe.lon}">
+                Get Directions →
+            </a>
+        `);
+
+        markers.push(marker);
+
+    });
+
+    if(markers.length) {
+
+        map.fitBounds(
+            L.featureGroup(markers).getBounds(),
+            {padding:[35,35],maxZoom:15}
+        );
+
+    }
+
+}
+
+// =====================================
+// 10. RESET FILTER
+// =====================================
+
+document.getElementById('favorites').addEventListener('dblclick',()=>{
+    activeFilter='all';
+    document.querySelectorAll('[data-filter]').forEach(btn=>{
+        btn.classList.toggle('active',btn.dataset.filter==='all');
+    });
+    renderCafes();
+});
+
+setTimeout(()=>map.invalidateSize(),500);
+
+console.log('BrewBuddy successfully initialized!');
+
+</script>
+
+</body>
+</html>
+```

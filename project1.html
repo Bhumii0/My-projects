@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Teardown Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1120;color:#f1f5f9;
+ font-family:Arial,sans-serif;padding:25px
+}
+.container{max-width:1100px;margin:auto}
+h1{color:#60a5fa}
+.card{
+ background:#151f32;padding:22px;border-radius:14px;
+ margin:18px 0;border:1px solid #29364c
+}
+input,select,textarea{
+ width:100%;padding:12px;margin:8px 0 15px;
+ border:1px solid #34445e;border-radius:8px;
+ background:#0b1120;color:white
+}
+textarea{min-height:75px;resize:vertical}
+button{
+ background:#2563eb;color:white;border:0;
+ padding:12px 18px;border-radius:8px;
+ cursor:pointer;margin:5px
+}
+button:hover{background:#1d4ed8}
+.delete{background:#dc2626}
+table{width:100%;border-collapse:collapse}
+th,td{padding:13px;text-align:left;border-bottom:1px solid #29364c}
+th{color:#60a5fa}
+.small{color:#94a3b8;font-size:13px}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1;min-width:140px;background:#1e293b;padding:18px;border-radius:10px}
+@media(max-width:650px){
+ body{padding:12px}
+ .card{overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Product Teardown Tracker</h1>
+<p class="small">Coding Pro | Product Manager Assignment</p>
+
+<div class="stats">
+ <div class="stat">Total Issues: <h2 id="total">0</h2></div>
+ <div class="stat">High Impact: <h2 id="high">0</h2></div>
+ <div class="stat">Remaining: <h2 id="remaining">10</h2></div>
+</div>
+
+<div class="card">
+<h2>Add Observation</h2>
+
+<form id="issueForm">
+<label>Website section</label>
+<input id="section" placeholder="Example: Homepage" required>
+
+<label>Problem observed</label>
+<textarea id="problem" placeholder="Describe the actual issue..." required></textarea>
+
+<label>Who is affected?</label>
+<select id="user">
+<option>University owner</option>
+<option>Student</option>
+<option>Faculty</option>
+<option>Parent</option>
+</select>
+
+<label>Business impact</label>
+<select id="impact">
+<option>High</option>
+<option>Medium</option>
+<option>Low</option>
+</select>
+
+<label>Evidence / Screenshot filename</label>
+<input id="evidence" placeholder="Example: homepage.png">
+
+<label>Suggested solution</label>
+<textarea id="solution" placeholder="How would you improve it?" required></textarea>
+
+<button type="submit">Add Observation</button>
+</form>
+</div>
+
+<div class="card">
+<h2>Research Report</h2>
+<button onclick="downloadCSV()">Export CSV</button>
+<button onclick="clearAll()" class="delete">Clear All</button>
+
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Problem</th>
+<th>Impact</th>
+<th>Evidence</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="issueList"></tbody>
+</table>
+<p id="empty" class="small">No observations added yet.</p>
+</div>
+
+</div>
+
+<script>
+let issues = JSON.parse(
+ localStorage.getItem("pmIssues") || "[]"
+);
+
+const form = document.getElementById("issueForm");
+
+form.addEventListener("submit",function(e){
+ e.preventDefault();
+
+ if(issues.length>=10){
+  alert("Maximum 10 observations allowed!");
+  return;
+ }
+
+ const issue={
+  section:document.getElementById("section").value,
+  problem:document.getElementById("problem").value,
+  user:document.getElementById("user").value,
+  impact:document.getElementById("impact").value,
+  evidence:document.getElementById("evidence").value,
+  solution:document.getElementById("solution").value
+ };
+
+ issues.push(issue);
+ save();
+ form.reset();
+});
+
+function save(){
+ localStorage.setItem("pmIssues",JSON.stringify(issues));
+ render();
+}
+
+function render(){
+ const list=document.getElementById("issueList");
+ list.innerHTML="";
+
+ issues.forEach((item,index)=>{
+  const tr=document.createElement("tr");
+
+  [item.section,item.problem,item.impact,item.evidence]
+  .forEach(value=>{
+   const td=document.createElement("td");
+   td.textContent=value;
+   tr.appendChild(td);
+  });
+
+  const action=document.createElement("td");
+  const btn=document.createElement("button");
+  btn.textContent="Delete";
+  btn.className="delete";
+  btn.onclick=()=>removeIssue(index);
+  action.appendChild(btn);
+  tr.appendChild(action);
+
+  list.appendChild(tr);
+ });
+
+ document.getElementById("total").textContent=issues.length;
+ document.getElementById("high").textContent=
+ issues.filter(i=>i.impact==="High").length;
+ document.getElementById("remaining").textContent=10-issues.length;
+ document.getElementById("empty").style.display=
+ issues.length?"none":"block";
+}
+
+function removeIssue(index){
+ issues.splice(index,1);
+ save();
+}
+
+function clearAll(){
+ if(confirm("Delete all observations?")){
+  issues=[];
+  save();
+ }
+}
+
+function downloadCSV(){
+ const headers=["Section","Problem","User","Impact","Evidence","Solution"];
+ const rows=issues.map(i=>[
+  i.section,i.problem,i.user,i.impact,i.evidence,i.solution
+ ]);
+
+ const escapeCSV=value=>
+  '"'+String(value).replace(/"/g,'""')+'"';
+
+ const csv=[headers,...rows]
+  .map(row=>row.map(escapeCSV).join(","))
+  .join("\n");
+
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="codingpro-teardown.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+render();
+</script>
+</body>
+</html>
